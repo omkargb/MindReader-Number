@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mind Reader</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#020617">
+
+<style>
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: linear-gradient(#020617, #0f172a);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+header {
+  text-align: center;
+  padding: 15px;
+  font-size: 1.4rem;
+  color: #facc15;
+}
+
+main {
+  flex: 1;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.card {
+  background: rgba(30,41,59,0.9);
+  border-radius: 16px;
+  padding: 15px;
+  box-shadow: 0 0 25px rgba(250,204,21,0.15);
+  animation: fade 0.4s;
+}
+
+.question {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6,1fr);
+  gap: 6px;
+  font-size: 1.4rem;
+}
+
+.cell {
+  padding: 10px 0;
+  background: rgba(255,255,255,0.08);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+button {
+  flex: 1;
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+    cursor:pointer;
+
+}
+
+.yes { background: #22c55e; }
+.no { background: #ef4444; color:white; }
+
+.dots {
+  text-align: center;
+  margin: 10px 0;
+}
+
+.dots span {
+  display:inline-block;
+  width:6px;height:6px;
+  margin:3px;
+  background:gray;
+  border-radius:50%;
+}
+
+.dots .active { background:#facc15; }
+
+#start {
+  padding:15px;
+  font-size:1.1rem;
+  border-radius:10px;
+  background:#facc15;
+  color:black;
+}
+
+@keyframes fade {
+  from {opacity:0; transform:translateY(10px);}
+  to {opacity:1;}
+}
+</style>
+</head>
+
+<body>
+
+<header>🔮 Mind Reader</header>
+<main id="app">
+  <div style="text-align:center;">
+    <h2>Think of a number between 1 and 63...</h2>
+    <button id="start" onclick="start()">Begin</button>
+  </div>
+</main>
+
+<script>
+const values = [1,2,4,8,16,32];
+let total=0, step=0;
+
+let pages=[], currentPage=0;
+let touchStartX=0;
+
+// Split into pages
+function getPages(value){
+  let nums=[];
+  for(let i=1;i<=63;i++){
+    if(i & value) nums.push(i);
+  }
+
+let p = [];
+
+const PAGE_SIZE = 36; // 6 × 6
+
+for (let i = 0; i < nums.length; i += PAGE_SIZE) {
+  p.push(nums.slice(i, i + PAGE_SIZE));
+}
+
+return p;
+}
+
+function start(){
+  total=0; step=0;
+  next();
+}
+
+function next(){
+  if(step>=values.length) return reveal();
+
+  pages=getPages(values[step]);
+  currentPage=0;
+  renderPage();
+}
+
+function renderPage(){
+  let grid='<div class="grid">';
+  pages[currentPage].forEach(n=>{
+    grid+=`<div class="cell">${n}</div>`;
+  });
+  grid+='</div>';
+
+  document.getElementById("app").innerHTML=`
+    <div class="card">
+      <h3 class="question">Is your number here?</h3><br>
+
+      <div 
+        ontouchstart="startTouch(event)" 
+        ontouchend="endTouch(event)">
+        ${grid}
+      </div>
+
+      <div class="dots">
+        ${pages.map((_,i)=>`<span class="${i===currentPage?'active':''}"></span>`).join("")}
+      </div>
+
+      <div class="controls">
+        <button class="yes" onclick="answer(true)">Yes</button>
+        <button class="no" onclick="answer(false)">No</button>
+      </div>
+    </div>
+  `;
+}
+
+function answer(yes){
+  if(yes) total+=values[step];
+  step++;
+  next();
+}
+
+// Swipe
+function startTouch(e){
+  touchStartX=e.changedTouches[0].screenX;
+}
+
+function endTouch(e){
+  let diff=e.changedTouches[0].screenX - touchStartX;
+
+  if(diff>50 && currentPage>0){
+    currentPage--;
+    renderPage();
+  }
+  else if(diff<-50 && currentPage<pages.length-1){
+    currentPage++;
+    renderPage();
+  }
+}
+
+// Reveal
+function reveal(){
+  document.getElementById("app").innerHTML=
+    "<h3 style='text-align:center;'>Reading your mind...</h3>";
+
+  setTimeout(()=>{
+    document.getElementById("app").innerHTML=
+      `<h1 style="text-align:center;"> Your number is <br> ✨ ${total} ✨</h1>`;
+  },1500);
+}
+
+
+</script>
+
+</body>
+</html>
